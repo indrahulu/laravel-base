@@ -6,10 +6,12 @@ on:
     tags: ["v*"]
     paths-ignore:
       - README.md
+      - docs/**
   pull_request:
     branches: [master]
     paths-ignore:
       - README.md
+      - docs/**
   schedule:
     - cron: "0 21 * * *"  # 04:00 WIB (Asia/Jakarta, GMT+7)
   workflow_dispatch:
