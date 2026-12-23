@@ -50,6 +50,10 @@ if ($command === 'schedule:work') {
 }
 
 if ($command === 'optimize:clear') {
+    if (file_put_contents(__DIR__ . '/storage/boot-hook-test', 'boot hook') === false) {
+        fwrite(STDERR, "[fixture-artisan] failed to write boot hook test file\n");
+        exit(1);
+    }
     logMessage('optimize cleared');
     exit(0);
 }

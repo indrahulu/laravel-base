@@ -6,6 +6,7 @@ services:
       - "${PUBLISHED_HTTPS_PORT:-8443}:8443"
     environment:
       APP_ROLE: all
+      PHP_OPCACHE_ENABLE: "false"
       APP_UID: "${APP_UID:-}"
       APP_GID: "${APP_GID:-}"
       TZ: "${TZ:-Asia/Jakarta}"

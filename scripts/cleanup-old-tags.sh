@@ -100,6 +100,7 @@ delete_tag() {
     log "deleted: ${tag_name}"
   else
     log "WARNING: failed to delete ${tag_name} (HTTP ${http_code})"
+    return 1
   fi
 }
 
@@ -138,6 +139,7 @@ main() {
   local php_versions
   php_versions="$(printf '%s' "${versioned_tags}" | jq -r '[.[].name | capture("^(?<prefix>php[0-9]+\\.[0-9]+)-v.*") | .prefix] | unique | .[]')"
 
+  local failed_deletions=0
   for php_ver in ${php_versions}; do
     log "--- processing ${php_ver} ---"
 
@@ -164,9 +166,16 @@ main() {
 
     while IFS= read -r tag_name; do
       [[ -z "${tag_name}" ]] && continue
-      delete_tag "${jwt}" "${tag_name}"
+      if ! delete_tag "${jwt}" "${tag_name}"; then
+        failed_deletions=$((failed_deletions + 1))
+      fi
     done <<< "${tags_to_delete}"
   done
+
+  if (( failed_deletions > 0 )); then
+    log "ERROR: failed to delete ${failed_deletions} tag(s)"
+    return 1
+  fi
 
   log "cleanup complete"
 }

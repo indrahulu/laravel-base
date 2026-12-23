@@ -189,10 +189,13 @@ run_artisan_command() {
   local command="$1"
 
   log "Running artisan ${command}"
-  if (cd "${APP_ROOT}" && php artisan ${command}); then
+  if (cd "${APP_ROOT}" && gosu www-data php artisan ${command}); then
     log "artisan ${command} completed"
   else
     log "WARNING: artisan ${command} failed"
+    if [[ "${command}" == "storage:link" ]]; then
+      log "WARNING: check that www-data can write to the configured link directories; for Linux bind mounts, check APP_UID and APP_GID"
+    fi
   fi
 }
 

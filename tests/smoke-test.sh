@@ -19,7 +19,7 @@ run_compose() {
 
 cleanup() {
   log "dumping container logs for diagnostics"
-  for service in web web-upload-override web-health-optional all-health-optional web-health-root web-health-failing all-health-failing worker scheduler all all-no-queue timezone redis; do
+  for service in web web-upload-override web-health-optional all-health-optional web-health-root web-health-failing all-health-failing worker scheduler all all-no-queue timezone boot-hooks storage-link-writable storage-link-readonly redis; do
     log "--- logs: ${service} ---"
     run_compose logs --tail=50 "${service}" 2>&1 || true
   done
@@ -256,6 +256,25 @@ main() {
   run_compose --profile checks up -d timezone
   wait_for "timezone running" "assert_running timezone"
   wait_for "override timezone" "assert_timezone timezone Etc/UTC"
+
+  log "checking boot hook file ownership"
+  run_compose --profile checks up -d boot-hooks
+  wait_for "boot hooks running" "assert_running boot-hooks"
+  local boot_cid
+  boot_cid="$(run_compose ps -q boot-hooks)"
+  docker exec "${boot_cid}" sh -c 'test "$(stat -c %u /var/www/html/storage/boot-hook-test)" = "$(id -u www-data)"'
+  docker exec --user www-data "${boot_cid}" test -w /var/www/html/storage/boot-hook-test
+
+  log "checking storage link permissions"
+  run_compose --profile checks up -d storage-link-writable storage-link-readonly
+  wait_for "writable storage link container" "assert_running storage-link-writable"
+  wait_for "unwritable storage link container" "assert_running storage-link-readonly"
+  local writable_cid readonly_cid
+  writable_cid="$(run_compose ps -q storage-link-writable)"
+  readonly_cid="$(run_compose ps -q storage-link-readonly)"
+  docker exec "${writable_cid}" test -L /var/www/html/public/storage
+  docker exec "${readonly_cid}" test ! -e /var/www/html/public/storage
+  run_compose logs --no-color storage-link-readonly | grep -Fq 'WARNING: check that www-data can write to the configured link directories'
 
   log "checking invalid configuration"
   assert_startup_rejected "invalid APP_ROLE" "APP_ROLE must be one of" -e APP_ROLE=invalid

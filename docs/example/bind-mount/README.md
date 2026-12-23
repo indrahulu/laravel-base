@@ -212,6 +212,8 @@ APP_GID=1000
 
 Gunakan hasil `id -u` dan `id -g`, bukan selalu `1000`.
 
+Jika mengaktifkan `RUN_STORAGE_LINK_ON_BOOT=true`, `www-data` juga harus dapat menulis ke direktori tempat link dibuat, biasanya `public`. Selaraskan UID/GID dengan pemilik direktori atau sesuaikan permission-nya. Entrypoint tidak mengubah ownership direktori tersebut secara otomatis.
+
 `ASSET_URL` tidak perlu ditambahkan ke `.env` untuk konfigurasi ini karena `config/app.php` menggunakan `APP_URL` sebagai fallback. Isi `ASSET_URL` hanya bila asset disajikan dari URL terpisah.
 
 ### `.env.example`

@@ -56,7 +56,7 @@ Jalur publikasi ditentukan oleh pemicu berikut:
 
 Release dilakukan dengan membuat tag Git seperti `v1.1.0`. Tag Git `v*` hanya digunakan untuk release stabil terbaru, bukan prerelease atau release versi lama, karena setiap tag tersebut juga memperbarui tag image `php<versi>`. Workflow tidak memvalidasi konvensi ini. Tag versioned digunakan untuk deployment yang immutable, sedangkan tag `php<versi>` mengikuti release terbaru. Gunakan tag `-nightly` hanya untuk validasi build harian, bukan deployment produksi. Perubahan README saja tidak memicu build CI karena CI mengabaikan path tersebut. Workflow `Docker Hub Description` tetap berjalan untuk menyinkronkan README ke Docker Hub.
 
-`workflow_dispatch` berguna untuk mem-push ulang tag latest secara manual setelah build dan smoke test lulus. Pull request dan push branch hanya memvalidasi perubahan; keduanya tidak mengubah Docker Hub.
+`workflow_dispatch` berguna untuk mem-push ulang tag latest secara manual setelah build dan smoke test lulus, termasuk jika ref yang dipilih adalah Git tag. Pilih ref dengan hati-hati karena image dari ref tersebut akan memperbarui tag latest. Pull request dan push branch hanya memvalidasi perubahan; keduanya tidak mengubah Docker Hub.
 
 ## Build
 
@@ -159,7 +159,9 @@ Boot hook dijalankan sebelum service utama start. Default-nya non-aktif dan hany
 | `RUN_SEEDERS_ON_BOOT=true` | `php artisan db:seed --force` |
 | `RUN_QUEUE_RESTART_ON_BOOT=true` | `php artisan queue:restart` |
 
-Urutan eksekusi sesuai tabel di atas. Jika command gagal, image mencetak warning dan tetap melanjutkan startup. Karena itu `RUN_MIGRATIONS_ON_BOOT=true` cocok untuk development atau single instance; gunakan migration job terpisah untuk deployment multi-replica.
+Urutan eksekusi sesuai tabel di atas. Command dijalankan sebagai `www-data`. Jika command gagal, image mencetak warning dan tetap melanjutkan startup. Karena itu `RUN_MIGRATIONS_ON_BOOT=true` cocok untuk development atau single instance; gunakan migration job terpisah untuk deployment multi-replica.
+
+Untuk `RUN_STORAGE_LINK_ON_BOOT=true`, `www-data` harus dapat menulis pada direktori tempat setiap link dibuat, biasanya `${APP_ROOT}/public`. Pada bind mount Linux, selaraskan `APP_UID` dan `APP_GID` dengan pemilik direktori menggunakan hasil `id -u` dan `id -g`, atau atur permission direktori tersebut. Entrypoint tidak mengubah ownership direktori link secara otomatis. Pastikan juga direktori link pada immutable image dapat ditulis oleh `www-data`.
 
 ```yaml
 environment:
