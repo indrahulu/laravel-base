@@ -40,7 +40,11 @@ docker pull indrahulu/laravel-base:php8.4-nightly
 
 ## Lifecycle Rilis
 
-Workflow CI menjalankan build dan smoke test untuk PHP 8.2, 8.3, 8.4, dan 8.5 sebelum image dipublikasikan. Jalur publikasi ditentukan oleh pemicu berikut:
+Workflow CI menjalankan build dan smoke test untuk PHP 8.2, 8.3, 8.4, dan 8.5 sebelum image dipublikasikan.
+
+Semua versi PHP harus lulus build dan smoke test sebelum publikasi dimulai. Untuk pemicu publikasi, image yang telah diuji disimpan sementara sebagai artifact GitHub Actions dan digunakan kembali tanpa build ulang. Artifact dihapus setelah semua publikasi berhasil; jika proses gagal atau cleanup tidak berjalan, artifact kedaluwarsa setelah satu hari. Jika artifact sudah kedaluwarsa, jalankan ulang workflow dari tahap build dan test. Push ke Docker Hub tetap dapat gagal sebagian setelah publikasi dimulai.
+
+Jalur publikasi ditentukan oleh pemicu berikut:
 
 | Pemicu | Build dan smoke test | Tag yang di-push |
 |--------|----------------------|------------------|
@@ -50,7 +54,7 @@ Workflow CI menjalankan build dan smoke test untuk PHP 8.2, 8.3, 8.4, dan 8.5 se
 | Jadwal harian | Ya | `php<versi>-nightly` |
 | Push tag `v*` | Ya | `php<versi>-v<versi>` (versioned) dan `php<versi>` (latest), lalu cleanup tag lama |
 
-Release dilakukan dengan membuat tag Git seperti `v1.1.0`. Tag versioned digunakan untuk deployment yang immutable, sedangkan tag `php<versi>` mengikuti release terbaru. Gunakan tag `-nightly` hanya untuk validasi build harian, bukan deployment produksi. Perubahan README saja tidak memicu build CI karena CI mengabaikan path tersebut. Workflow `Docker Hub Description` tetap berjalan untuk menyinkronkan README ke Docker Hub.
+Release dilakukan dengan membuat tag Git seperti `v1.1.0`. Tag Git `v*` hanya digunakan untuk release stabil terbaru, bukan prerelease atau release versi lama, karena setiap tag tersebut juga memperbarui tag image `php<versi>`. Workflow tidak memvalidasi konvensi ini. Tag versioned digunakan untuk deployment yang immutable, sedangkan tag `php<versi>` mengikuti release terbaru. Gunakan tag `-nightly` hanya untuk validasi build harian, bukan deployment produksi. Perubahan README saja tidak memicu build CI karena CI mengabaikan path tersebut. Workflow `Docker Hub Description` tetap berjalan untuk menyinkronkan README ke Docker Hub.
 
 `workflow_dispatch` berguna untuk mem-push ulang tag latest secara manual setelah build dan smoke test lulus. Pull request dan push branch hanya memvalidasi perubahan; keduanya tidak mengubah Docker Hub.
 
